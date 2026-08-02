@@ -1,0 +1,9 @@
+Stage 0 verification
+====================
+Python compileall: PASS
+SQLAlchemy configure_mappers: PASS
+Alembic heads: PASS — k1a2b3c4d5e6 (single head)
+Database alembic version: PASS — k1a2b3c4d5e6
+Database tables: 17
+Automated tests directory: EMPTY / not implemented
+Full bot runtime in this environment: NOT RUN (aiogram/aiosqlite unavailable here)

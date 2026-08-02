@@ -1,0 +1,18 @@
+Algeria Reads Stage 1 verification
+
+PASS | Python compileall
+PASS | pytest: 10 passed
+SKIP | notification integration test: aiogram unavailable in build environment
+PASS | Alembic graph: one head (k1a2b3c4d5e6)
+PASS | v2 static verification
+PASS | stage1 static verification
+NOT RUN | live Telegram polling (requires real BOT_TOKEN)
+NOT RUN | database health command in build environment (aiosqlite unavailable here)
+
+Run locally:
+  pip install -r requirements-dev.txt
+  python -m pytest -q
+  python health_check.py
+  python smoke_test.py
+  alembic current
+  python main.py

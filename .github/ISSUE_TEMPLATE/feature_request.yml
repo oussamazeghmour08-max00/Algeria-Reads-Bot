@@ -1,0 +1,34 @@
+name: طلب ميزة
+about: اقتراح تحسين ضمن نطاق المشروع
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: المشكلة التي تحلها الميزة
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: الحل المقترح
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: المجال
+      options:
+        - Dashboard
+        - Reading
+        - Gamification
+        - Leaderboard
+        - Certificates
+        - Admin
+        - Community
+        - Automation
+        - Infrastructure
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: معايير القبول المقترحة
