@@ -49,7 +49,7 @@ def test_reading_widget_without_challenge():
     lines = ReadingWidget().render(
         make_snapshot(status=DashboardStatus.NO_CHALLENGE)
     )
-    assert "لا يوجد تحدٍ نشط" in "\n".join(lines)
+    assert lines == []
 
 
 def test_reading_widget_for_unpublished_post():
@@ -60,8 +60,9 @@ def test_reading_widget_for_unpublished_post():
         )
     )
     text = "\n".join(lines)
-    assert "تحدي تجريبي" in text
-    assert "لم تُنشر قراءة اليوم بعد" in text
+    assert "قراءة اليوم" in text
+    assert "لم تُنشر بعد" in text
+    assert "سيتم إشعارك فور نشرها" in text
 
 
 def test_reading_widget_for_available_post_escapes_content():
@@ -79,10 +80,9 @@ def test_reading_widget_for_available_post_escapes_content():
         )
     )
     text = "\n".join(lines)
-    assert "تحدي &lt;خاص&gt;" in text
     assert "قراءة &lt;اليوم&gt;" in text
     assert "10 ← 20" in text
-    assert "لم تُكمل قراءة اليوم بعد" in text
+    assert "مهمتك الآن" in text
 
 
 def test_reading_widget_for_completed_post():

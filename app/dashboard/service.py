@@ -6,6 +6,7 @@ from time import perf_counter
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.dashboard.cache import dashboard_cache
 from app.dashboard.models import (
     ChallengeSummary,
     DashboardSnapshot,
@@ -55,6 +56,7 @@ class DashboardService:
             level=max(int(profile.progress.level), 1),
             total_xp=max(int(profile.progress.total_xp), 0),
             weekly_rank=profile.weekly_rank,
+            best_streak=max(int(profile.user.best_streak or 0), 0),
         )
         challenge = await self.challenge_service.get_current_challenge(today)
         seconds_remaining = seconds_until_next_reading_day()
@@ -127,6 +129,25 @@ class DashboardService:
         )
         return snapshot
 
+    async def build_cached(
+        self,
+        *,
+        telegram_id: int,
+        current_date: date | None = None,
+        force_refresh: bool = False,
+    ) -> DashboardSnapshot:
+        """Build a snapshot with a short-lived cache for repeated opens."""
+        if current_date is None and not force_refresh:
+            cached = dashboard_cache.get(telegram_id)
+            if cached is not None:
+                logger.debug("Dashboard cache hit (telegram_id=%s)", telegram_id)
+                return cached
+
+        snapshot = await self.build(telegram_id=telegram_id, current_date=current_date)
+        if current_date is None:
+            dashboard_cache.set(telegram_id, snapshot)
+        return snapshot
+
     async def get_snapshot(
         self,
         *,
@@ -134,4 +155,4 @@ class DashboardService:
         current_date: date | None = None,
     ) -> DashboardSnapshot:
         """Backward-compatible alias for earlier dashboard integrations."""
-        return await self.build(telegram_id=telegram_id, current_date=current_date)
+        return await self.build_cached(telegram_id=telegram_id, current_date=current_date)

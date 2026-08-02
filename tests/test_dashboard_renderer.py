@@ -65,6 +65,6 @@ def test_dashboard_available_reading():
         seconds_remaining=120,
     )
     text = render_dashboard(snapshot)
-    assert "اليوم <b>3</b> من <b>10</b>" in text
+    assert "اليوم <b>3</b> / <b>10</b>" in text
     assert "10 ← 20" in text
     assert "يومًا سابقًا غير مكتمل" in text

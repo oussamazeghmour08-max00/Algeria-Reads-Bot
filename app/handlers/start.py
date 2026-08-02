@@ -8,6 +8,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import CallbackQuery, Message
 
 from app.database.session import AsyncSessionLocal
+from app.dashboard.cache import dashboard_cache
 from app.dashboard.keyboards import DashboardKeyboard
 from app.dashboard.renderer import DashboardRenderer
 from app.dashboard.service import DashboardService
@@ -34,15 +35,22 @@ from app.services.notification_service import NotificationService
 from app.services.progress_service import ProgressService
 from app.services.user_service import UserService
 from app.utils.time import get_today
+from app.services.telegram_service import safe_answer, safe_edit
 
 
 router = Router()
 
 
-async def _build_dashboard(telegram_id: int, *, created: bool = False):
+async def _build_dashboard(
+    telegram_id: int,
+    *,
+    created: bool = False,
+    force_refresh: bool = False,
+):
     async with AsyncSessionLocal() as session:
-        snapshot = await DashboardService(session).build(
+        snapshot = await DashboardService(session).build_cached(
             telegram_id=telegram_id,
+            force_refresh=force_refresh,
         )
     return (
         DashboardRenderer.render(snapshot, created=created),
@@ -51,11 +59,7 @@ async def _build_dashboard(telegram_id: int, *, created: bool = False):
 
 
 async def _edit_message_safely(message: Any, text: str, reply_markup: Any) -> None:
-    try:
-        await message.edit_text(text, reply_markup=reply_markup)
-    except TelegramBadRequest as error:
-        if "message is not modified" not in str(error):
-            raise
+    await safe_edit(message, text, reply_markup=reply_markup)
 
 
 
@@ -373,7 +377,10 @@ async def user_home_callback(
         )
         return
 
-    dashboard_text, keyboard = await _build_dashboard(callback.from_user.id)
+    dashboard_text, keyboard = await _build_dashboard(
+        callback.from_user.id,
+        force_refresh=True,
+    )
     if callback.message is not None:
         await _edit_message_safely(
             callback.message,
@@ -381,7 +388,7 @@ async def user_home_callback(
             keyboard,
         )
 
-    await callback.answer()
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data == "user:profile")
@@ -439,7 +446,7 @@ async def user_achievements_callback(
             reply_markup=back_to_profile_keyboard(),
         )
 
-    await callback.answer()
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data == "user:achievement_hall")
@@ -456,7 +463,7 @@ async def user_achievement_hall_callback(callback: CallbackQuery) -> None:
         await callback.message.edit_text(
             achievement_hall_text(hall), reply_markup=back_to_profile_keyboard()
         )
-    await callback.answer()
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data == "user:journey")
@@ -470,7 +477,7 @@ async def user_journey_callback(callback: CallbackQuery) -> None:
             reader_journey_text(user),
             reply_markup=back_to_profile_keyboard(),
         )
-    await callback.answer()
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data == "user:activity")
@@ -494,7 +501,7 @@ async def user_activity_callback(
             reply_markup=back_to_profile_keyboard(),
         )
 
-    await callback.answer()
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data == "user:statistics")
@@ -533,7 +540,7 @@ async def user_statistics_callback(
         except TelegramBadRequest as error:
             if "message is not modified" not in str(error):
                 raise
-    await callback.answer()
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data == "user:settings")
@@ -573,7 +580,7 @@ async def user_settings_callback(
             if "message is not modified" not in str(error):
                 raise
 
-    await callback.answer()
+    await safe_answer(callback)
 
 
 def build_message_url(
@@ -681,7 +688,7 @@ async def user_challenge_callback(
                     "سيتم إعلامك عند انطلاق التحدي القادم.",
                     reply_markup=back_to_main_menu_keyboard(),
                 )
-            await callback.answer()
+            await safe_answer(callback)
             return
 
         post = await daily_post_service.get_post_by_date(
@@ -698,7 +705,7 @@ async def user_challenge_callback(
                     "عد لاحقًا للاطلاع عليها.",
                     reply_markup=back_to_main_menu_keyboard(),
                 )
-            await callback.answer()
+            await safe_answer(callback)
             return
 
         already_completed = await reading_service.has_completed_post(
@@ -756,7 +763,7 @@ async def user_challenge_callback(
             if "message is not modified" not in str(error):
                 raise
 
-    await callback.answer()
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data.startswith("user:reading:complete:"))
@@ -897,7 +904,11 @@ async def complete_reading_callback(
         return
 
     if callback.message is not None and not result.reading_log.is_late:
-        dashboard_text, keyboard = await _build_dashboard(callback.from_user.id)
+        dashboard_cache.invalidate(callback.from_user.id)
+        dashboard_text, keyboard = await _build_dashboard(
+            callback.from_user.id,
+            force_refresh=True,
+        )
         await _edit_message_safely(callback.message, dashboard_text, keyboard)
 
     await NotificationService.reading_success(
@@ -959,7 +970,7 @@ async def user_leaderboard_callback(
         except TelegramBadRequest as error:
             if "message is not modified" not in str(error):
                 raise
-    await callback.answer()
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data.in_({"user:certificates", "user:inbox", "user:community"}))
@@ -976,7 +987,7 @@ async def user_dashboard_placeholder_callback(callback: CallbackQuery) -> None:
             f"{icon} <b>{title}</b>\n\n{description}\n\nهذا القسم ضمن الخطة المعتمدة وسيتم تفعيله في مرحلته.",
             back_to_main_menu_keyboard(),
         )
-    await callback.answer()
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data == "user:about")
@@ -997,7 +1008,7 @@ async def user_about_callback(
             reply_markup=back_to_main_menu_keyboard(),
         )
 
-    await callback.answer()
+    await safe_answer(callback)
 
 @router.callback_query(F.data == "user:missing:list")
 async def missing_days_list_callback(callback: CallbackQuery) -> None:
@@ -1063,7 +1074,7 @@ async def missing_days_list_callback(callback: CallbackQuery) -> None:
             if "message is not modified" not in str(error):
                 raise
 
-    await callback.answer()
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data.startswith("user:missing:post:"))
@@ -1149,4 +1160,4 @@ async def missing_day_details_callback(callback: CallbackQuery) -> None:
             ),
         )
 
-    await callback.answer()
+    await safe_answer(callback)

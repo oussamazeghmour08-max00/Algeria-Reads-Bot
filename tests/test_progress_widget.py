@@ -26,8 +26,8 @@ def make_snapshot(*, completed: int, total: int, missing: int = 0) -> DashboardS
 def test_progress_widget_clamps_completed_and_calculates_remaining():
     text = "\n".join(ProgressWidget().render(make_snapshot(completed=15, total=10)))
     assert "100%" in text
-    assert "المكتمل: <b>10</b>" in text
-    assert "المتبقي: <b>0</b>" in text
+    assert "✅ أنجزت: <b>10</b> يومًا" in text
+    assert "⏳ متبقٍ: <b>0</b> يومًا" in text
 
 
 def test_progress_widget_shows_missing_days():

@@ -7,7 +7,7 @@ from app.dashboard.models import DashboardSnapshot, DashboardStatus
 
 
 class DashboardKeyboard:
-    """Build the dashboard keyboard from snapshot state."""
+    """Build a compact, priority-based dashboard keyboard."""
 
     @staticmethod
     def build(snapshot: DashboardSnapshot) -> InlineKeyboardMarkup:
@@ -24,7 +24,7 @@ class DashboardKeyboard:
         elif snapshot.status == DashboardStatus.COMPLETED:
             builder.row(
                 InlineKeyboardButton(text="📖 قراءة اليوم", callback_data="user:challenge"),
-                InlineKeyboardButton(text="✅ تم إكمال اليوم", callback_data="user:reading:completed"),
+                InlineKeyboardButton(text="✅ مكتملة", callback_data="user:reading:completed"),
             )
         elif snapshot.challenge is not None:
             builder.row(InlineKeyboardButton(text="📚 التحدي الحالي", callback_data="user:challenge"))
@@ -48,7 +48,7 @@ class DashboardKeyboard:
 
         builder.row(
             InlineKeyboardButton(text="🎓 شهاداتي", callback_data="user:certificates"),
-            InlineKeyboardButton(text="📬 صندوق الوارد", callback_data="user:inbox"),
+            InlineKeyboardButton(text="📬 الوارد", callback_data="user:inbox"),
         )
         builder.row(
             InlineKeyboardButton(text="💡 المجتمع", callback_data="user:community"),

@@ -120,6 +120,13 @@ class User(Base):
         passive_deletes=True,
     )
 
+    user_achievements: Mapped[list["UserAchievement"]] = relationship(
+        "UserAchievement",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
     def __repr__(self) -> str:
         return (
             f"User("

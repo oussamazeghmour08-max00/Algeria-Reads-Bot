@@ -19,6 +19,7 @@ class ReaderSummary:
     level: int
     total_xp: int
     weekly_rank: int | None
+    best_streak: int = 0
 
 
 @dataclass(frozen=True, slots=True)
