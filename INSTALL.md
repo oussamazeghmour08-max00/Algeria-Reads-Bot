@@ -1,20 +1,16 @@
-# Achievement Models and Migration
+# Achievement Core installation
 
-انسخ محتويات الحزمة فوق جذر المشروع، ثم نفذ:
+Copy the patch contents over the project root. The achievement tables and migration
+must already be installed at Alembic head `l2b3c4d5e6f7`.
+
+Run:
 
 ```powershell
 python -m pytest -q
-alembic upgrade head
-alembic current
-alembic heads
 python health_check.py
 python smoke_test.py
+alembic current
 ```
 
-يجب أن يكون رأس Alembic الجديد:
-
-```text
-l2b3c4d5e6f7 (head)
-```
-
-لا تشغّل `alembic revision --autogenerate` لأن ملف Migration جاهز داخل الحزمة.
+This patch adds the repository, idempotent seed, core grant service, and tests. It
+does not yet connect achievements to reading completion or Telegram UI.
